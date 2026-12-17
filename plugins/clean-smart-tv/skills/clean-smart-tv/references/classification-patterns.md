@@ -23,7 +23,7 @@ Agrupado por familia OEM. Si el TV es de otra marca pero mismo ODM (Daewoo/Hisen
 - `com.smartdevice.global.service` — "Find my remote" + telemetría `AfterSaleActivity` + `TimeRecordReceiver`. 16 MB RAM. **Persistent**; solo cede con `disable-user`.
 - `com.smartdevice.dailyshortcut` — atajos promocionales.
 - `com.smartdevice.factory` — modo fábrica/diagnóstico.
-- `com.smartdevice.leanbacklauncher.customizer` — customizer del launcher legacy (inservible con Projectivy).
+- `com.smartdevice.leanbacklauncher.customizer` — customizer del launcher legacy (inservible con FLauncher).
 - `com.smartdevice.tv.setupwraith` — override del setup wizard de Skyworth.
 - `com.smartdevice.myapp` — app placeholder de fábrica.
 - `com.tianci.*` — Coocaa (filial de Skyworth). `com.tianci.localmedia` es su player.

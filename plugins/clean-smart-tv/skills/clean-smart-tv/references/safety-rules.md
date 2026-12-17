@@ -41,7 +41,7 @@ Un `adb reboot` corta cualquier cosa que el usuario esté mirando (cámaras, pel
 | Lo que uno quiere | Opción agresiva | Opción segura | Cuándo usar cuál |
 |---|---|---|---|
 | Quitar app de usuario | `pm uninstall --user 0 <pkg>` | `pm disable-user --user 0 <pkg>` | Uninstall cuando la app es de `/system` o `/system_ext` y no es `PERSISTENT`. Disable-user cuando es `PERSISTENT` o cuando queres poder revertir con un click (desde Settings). |
-| Ocultar icono de launcher | `pm disable <pkg>/<activity>` | Toggle Visible OFF en Projectivy | `pm disable` en priv-app del sistema devuelve `SecurityException` (shell no puede). La UI de Projectivy funciona siempre. |
+| Ocultar icono de launcher | `pm disable <pkg>/<activity>` | Ocultar en FLauncher (⚙ → Applications → Hide) | `pm disable` en priv-app del sistema devuelve `SecurityException` (shell no puede). La UI de FLauncher funciona siempre. |
 | Liberar RAM temporalmente | `am kill-all` | `am force-stop <pkg>` | Force-stop para apps puntuales; kill-all para limpieza masiva de caché (el sistema re-arranca lo esencial). |
 | Ver el estado real post-cambio | polling repetitivo | Un solo `dumpsys meminfo` tras 3-5 segundos de espera | Los procesos no mueren instantáneo. Esperar y medir una vez. |
 
@@ -99,9 +99,9 @@ Cuando el usuario diga "a esta la quiero de vuelta", abrir el log, buscar la lí
 
 - [ ] RAM antes vs después reportada al usuario (delta claro).
 - [ ] Log guardado y su ruta comunicada al usuario.
-- [ ] Projectivy funcionando como home (botón HOME del remoto cae ahí).
-- [ ] TV Bro, Material Files, Projectivy instalados y aparecen en la fila.
+- [ ] FLauncher funcionando como home (botón HOME del remoto cae ahí).
+- [ ] TV Bro, Material Files, FLauncher instalados y aparecen en la grilla.
 - [ ] Wi-Fi del TV OK después de todos los cambios.
 - [ ] Ninguna app protegida del usuario tocada.
-- [ ] Usuario sabe cómo entrar a los Ajustes del sistema si ocultó el icono (ruedita arriba a la derecha de Projectivy → "Ajustes de Android").
+- [ ] Usuario sabe cómo entrar a los Ajustes del sistema si ocultó el icono (engranaje ⚙ arriba a la derecha de FLauncher → "Android Settings").
 - [ ] Sugerido un reboot para liberar RAM de procesos `PERSISTENT` que quedaron corriendo hasta el próximo arranque.

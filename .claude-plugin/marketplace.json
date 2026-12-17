@@ -17,7 +17,7 @@
     },
     {
       "name": "clean-smart-tv",
-      "description": "Limpia un Smart TV Android (Android TV, Google TV) por ADB en 5 fases: conexión, inventario del software, instalación del launcher Projectivy con la configuración probada en un Daewoo (Skyworth ODM, Android 14), tabla de candidatos bloatware/adware/telemetría OEM, y ejecución con autorización explícita. Siempre pregunta antes de desinstalar y logea cada comando con su revert.",
+      "description": "Limpia un Smart TV Android (Android TV, Google TV) por ADB en 5 fases: conexión, inventario del software, instalación del launcher FLauncher (FOSS) con la configuración probada en un Daewoo (Skyworth ODM, Android 14), tabla de candidatos bloatware/adware/telemetría OEM, y ejecución con autorización explícita. Siempre pregunta antes de desinstalar y logea cada comando con su revert.",
       "author": {
         "name": "MarquezG"
       },

@@ -1,6 +1,6 @@
 ---
 name: clean-smart-tv
-description: "Limpia un Smart TV Android (Android TV, Google TV) por ADB: inventario del software, detección de bloatware/adware/telemetría OEM, instalación del launcher Projectivy con la configuración probada en un Daewoo AI Smart TV (Skyworth ODM, Android 14), y lista de candidatos de limpieza esperando autorización del usuario antes de ejecutar. Usala siempre que el usuario escriba /CleanSmartTV o /clean-smart-tv, o pida limpiar/sanear/optimizar/«debloatear» cualquier televisor inteligente, cambiar el launcher a Projectivy, bajar el consumo de RAM de un TV, sacarle el adware o la telemetría a un TV Android, o pida auditar las apps de un TV conectado por red. No es para teclas lentas o un TV que no responde (eso es soporte de hardware), ni para TVs que no corren Android (Tizen, webOS, Roku)."
+description: "Limpia un Smart TV Android (Android TV, Google TV) por ADB: inventario del software, detección de bloatware/adware/telemetría OEM, instalación del launcher FLauncher (FOSS) con la configuración probada en un Daewoo AI Smart TV (Skyworth ODM, Android 14), y lista de candidatos de limpieza esperando autorización del usuario antes de ejecutar. Usala siempre que el usuario escriba /CleanSmartTV o /clean-smart-tv, o pida limpiar/sanear/optimizar/«debloatear» cualquier televisor inteligente, cambiar el launcher a FLauncher, bajar el consumo de RAM de un TV, sacarle el adware o la telemetría a un TV Android, o pida auditar las apps de un TV conectado por red. No es para teclas lentas o un TV que no responde (eso es soporte de hardware), ni para TVs que no corren Android (Tizen, webOS, Roku)."
 ---
 
 # /CleanSmartTV — limpieza y launcher nuevo en un Smart TV Android
@@ -13,7 +13,7 @@ El flujo es, en este orden exacto:
 
 1. **ADB** — confirmar conexión al TV, autorizar si hace falta.
 2. **Inventario** — listar paquetes, servicios, RAM, red; identificar marca / ODM / Android.
-3. **Projectivy** — instalar + fijar como home + aplicar la config del Daewoo, **sin pedir permiso para cada paso**: estos cambios son seguros y reversibles.
+3. **FLauncher** — instalar + fijar como home + aplicar la config base (sin reposo/salvapantallas, categorías y fondo de pantalla desde Google Drive), **sin pedir permiso para cada paso**: estos cambios son seguros y reversibles.
 4. **Candidatos de limpieza** — clasificar y presentar la lista. **Detenerse acá y esperar autorización explícita antes de desinstalar nada.**
 5. **Ejecución** — con la lista aprobada, desinstalar/desactivar y medir RAM antes/después.
 
@@ -69,29 +69,31 @@ Si el TV se cae de la red durante el proceso (dispositivo `offline`), revisar la
 
 El usuario también puede tener **apps propias protegidas** (en el Daewoo fue CamWay, su sistema de cámaras). **Siempre preguntar antes de tocar** cualquier app con prefijo de dominio ajeno a Google/Android/OEM detectado: suele ser software del usuario. Si en la Fase 1 el usuario no mencionó cuáles son "suyas", pedírselas antes de la Fase 4.
 
-## Fase 3 — Projectivy (instalación + configuración)
+## Fase 3 — FLauncher (instalación + configuración)
 
-Ver `references/projectivy-setup.md` para URLs oficiales, comandos de instalación y navegación UI paso a paso.
+Ver `references/flauncher-setup.md` para URLs oficiales, comandos de instalación y configuración paso a paso.
 
 Resumen de lo que hace esta fase, en orden:
 
-1. **Descargar** los 3 APKs desde fuentes oficiales (GitHub del developer para Projectivy y TV Bro, F-Droid para Material Files). Guardar SHA256 para log.
+1. **Descargar** los 3 APKs desde fuentes oficiales (GitLab oficial para FLauncher, GitHub para TV Bro `geckoExcluded`, F-Droid para Material Files). Guardar SHA256 para log.
 2. **Instalar** con `adb install -r` (sin `-g` — falla en Android 14 por permisos runtime).
-3. **Fijar Projectivy como home**:
+3. **Fijar FLauncher como home** (y deshabilitar launchers/interceptores de mayor prioridad):
    ```
-   cmd package set-home-activity com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity
+   cmd package set-home-activity me.efesser.flauncher/.MainActivity
+   cmd role add-role-holder android.app.role.HOME me.efesser.flauncher --user 0
    pm disable-user --user 0 com.google.android.apps.tv.launcherx
+   pm disable-user --user 0 com.google.android.tungsten.setupwraith
    ```
-4. **Avisar al usuario** que complete el onboarding de Projectivy con el control remoto (4-5 pantallas de bienvenida + conceder permisos de notificación y ubicación cuando los pida). **Esperar confirmación** antes de seguir.
-5. **Aplicar config** (via `am start -a tv.projectivy.SETTINGS` + keyevents DPAD + swipes):
-   - Apariencia → Tarjetas → **Tamaño 150%** (slider al final, aprox 8 x DPAD\\_RIGHT desde 50%).
-   - Editar categorías → **Aplicaciones de TV** → Tamaño **L**.
-   - Editar categorías → **Entradas** → Visible **OFF** (solo si el usuario no usa inputs HDMI; preguntar antes).
-   - Deshabilitar screensaver: `settings put secure screensaver_enabled 0`.
+   *(En ROMs Skyworth/Daewoo Android 14, `setupwraith/.RecoveryActivity` tiene prioridad 1 e intercepta el botón HOME si no se deshabilita. Al deshabilitarlo, ADB puede desconectarse unos segundos; reconectar con `adb connect`.)*
+4. **Aplicar config de sistema por ADB**:
+   - Deshabilitar screensaver y bloqueo/reposo por inactividad:
+     `settings put global stay_on_while_plugged_in 7; settings put global low_power_standby_enabled 0; settings put system screen_off_timeout 2147483647; settings put secure sleep_timeout -1; settings put secure attentive_timeout -1; settings put secure screensaver_enabled 0; settings put secure screensaver_activate_on_sleep 0; settings put secure screensaver_activate_on_dock 0`
+5. **Configurar FLauncher e instalar fondo de pantalla** (desde el engranaje ⚙ arriba a la derecha de FLauncher):
+   - **Wallpaper (obligatorio una vez instalado FLauncher):** descargar el fondo desde Google Drive (`https://drive.google.com/file/d/1FxzHR_gugBLeos4039SQP5-RXude8wOW/view?usp=sharing`, ID `1FxzHR_gugBLeos4039SQP5-RXude8wOW`), subirlo al TV en `/sdcard/Pictures/wallpaper.jpg`, refrescar MediaStore y aplicarlo en FLauncher → ⚙ → **Wallpaper → Custom** vía Material Files (ver comandos exactos en `references/flauncher-setup.md`).
+   - **Categories**: ordenar categorías (p. ej. poner las apps arriba), elegir vista Grid/Row y tamaño de tarjetas.
+   - **Applications**: ocultar apps del sistema que no se pudieron deshabilitar por `SecurityException`.
 
-La config UI de Projectivy es frágil vía ADB porque el panel lateral absorbe DPAD events de forma inconsistente. Si algo no toma al primer intento, usar **tap de coordenadas precisas en los toggles** (ver `projectivy-setup.md` seccion "trucos de navegación"). Hacer screenshot después de cada paso para verificar.
-
-**Importante**: mientras el TV está en uso real (p.ej. mostrando cámaras), lanzar `tv.projectivy.SETTINGS` abre un **panel lateral superpuesto** sin cerrar la app en primer plano. Aprovechar eso en vez de mandar HOME, que sí interrumpiría.
+**Importante**: si el TV está en uso real (p. ej. mostrando cámaras), avisar antes de lanzar `me.efesser.flauncher/.MainActivity` o enviar `HOME`, porque roba el primer plano a la app activa. Hacer screenshot después de cambios UI para verificar.
 
 ## Fase 4 — Candidatos y autorización
 
@@ -119,7 +121,7 @@ Reglas duras (ver `references/safety-rules.md` para el detalle y el porqué):
 
 - **Nunca tocar** paquetes `com.*.overlay.*`, `com.google.android.safetycenter.resources`, nada en `/apex/`, `com.android.systemui`, `com.android.vending`, `com.google.android.gms`, `com.google.android.webview`, `com.android.networkstack`, drivers de chipset (`com.droidlogic` base).
 - `pm uninstall --user 0` no funciona en apps marcadas `persistent=true` (el proceso sigue vivo hasta el próximo reboot y muchas veces vuelve). Para esas, usar `pm disable-user --user 0`.
-- Algunas apps privilegiadas del sistema rechazan `pm disable` con `SecurityException` (shell no puede). Para esas, solo la UI de Projectivo (Editar categorías → Gestionar aplicaciones → toggle OFF) las esconde del launcher.
+- Algunas apps privilegiadas del sistema rechazan `pm disable` con `SecurityException` (shell no puede). Para esas, ocultarlas desde la UI de FLauncher (⚙ → Applications → Hide, o manteniéndolas presionadas con OK).
 - **Loguear cada acción** en `scratchpad/clean-smart-tv-<fecha>/uninstalled.txt` con el comando exacto para revertir.
 - **Medir RAM antes y después** (`MemAvailable` de `/proc/meminfo`). Reportar el delta al usuario al final.
 - **Monitorear Wi-Fi** después de cada tanda de 5-10 cambios (`ping` al TV). Si se cae, parar y esperar a que vuelva; nunca encadenar más cambios sobre un TV offline.
@@ -133,7 +135,7 @@ Al terminar:
 
 - **Prefer usar `cmd package` sobre `pm`** cuando ambos funcionen; `cmd package` da errores más claros en Android 14.
 - **Tomar screenshot después de cada cambio UI** (`screencap -p /sdcard/s.png` + `adb pull`). Mandarlo con `SendUserFile` cuando el usuario necesite ver lo que pasó; usar `Read` para leerlo nosotros mismos antes de seguir, especialmente si la navegación UI se complica.
-- **Si hay que apagar el launcher viejo del sistema (`com.google.android.apps.tv.launcherx`)**, hacerlo DESPUÉS de instalar Projectivy y fijarlo como home; si no, el TV queda sin launcher y se traba.
+- **Si hay que apagar el launcher viejo del sistema (`com.google.android.apps.tv.launcherx` y `com.google.android.tungsten.setupwraith`)**, hacerlo DESPUÉS de instalar FLauncher y fijarlo como home; si no, el TV queda sin launcher y se traba.
 - **Nunca** hacer `reboot` del TV sin avisar al usuario; puede cortarle lo que esté haciendo (mirando una app, en una llamada, etc.).
 
 ## Sobre el idioma
