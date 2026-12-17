@@ -92,6 +92,10 @@ Resumen de lo que hace esta fase, en orden:
    - **Wallpaper (obligatorio una vez instalado FLauncher):** descargar el fondo desde Google Drive (`https://drive.google.com/file/d/1FxzHR_gugBLeos4039SQP5-RXude8wOW/view?usp=sharing`, ID `1FxzHR_gugBLeos4039SQP5-RXude8wOW`), subirlo al TV en `/sdcard/Pictures/wallpaper.jpg`, refrescar MediaStore y aplicarlo en FLauncher → ⚙ → **Wallpaper → Custom** vía Material Files (ver comandos exactos en `references/flauncher-setup.md`).
    - **Categories**: ordenar categorías (p. ej. poner las apps arriba), elegir vista Grid/Row y tamaño de tarjetas.
    - **Applications**: ocultar apps del sistema que no se pudieron deshabilitar por `SecurityException`.
+6. **Preguntar al usuario por apps corporativas/propias a instalar** (con `AskUserQuestion`, tras colocar FLauncher y el fondo de pantalla): ofrecer instalar **una de estas dos apps, ambas, o ninguna**:
+   - **DrillWayNeo TV Ligera** (`DrillWayNeo_TV-Ligera_0.4.0-rc.96_armv7.apk` · Drive ID `1Zu6he55DWMQWLaD14FEvtxUp1brU3mqa` · [link](https://drive.google.com/file/d/1Zu6he55DWMQWLaD14FEvtxUp1brU3mqa/view?usp=sharing))
+   - **CamWayTV** (`CamWayTV-4.4-logo-nuevo-armeabi-v7a.apk` · Drive ID `1_asQ_z3tI0CWdnMb1pWOs-UV389Xxm_w` · [link](https://drive.google.com/file/d/1_asQ_z3tI0CWdnMb1pWOs-UV389Xxm_w/view?usp=sharing))
+   Descargar la(s) elegida(s) desde Drive (ver comandos en `references/flauncher-setup.md`), instalar con `adb install -r` (sin `-g`) y agregarlas automáticamente a la lista de **apps protegidas** antes de la Fase 4.
 
 **Importante**: si el TV está en uso real (p. ej. mostrando cámaras), avisar antes de lanzar `me.efesser.flauncher/.MainActivity` o enviar `HOME`, porque roba el primer plano a la app activa. Hacer screenshot después de cambios UI para verificar.
 

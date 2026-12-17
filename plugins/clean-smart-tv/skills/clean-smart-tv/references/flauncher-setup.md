@@ -140,6 +140,26 @@ Una vez terminada la Fase 3, informarle al usuario:
 - Para ocultar o mover una app individual dentro de una categoría, mantener presionado **OK** sobre su tarjeta.
 - Si quedó corriendo el salvapantallas de Google TV (`dreamx`) o procesos persistentes deshabilitados, el piso real de RAM se verá tras un reinicio limpio.
 
+## Apps opcionales tras configurar FLauncher y el wallpaper
+
+Una vez que FLauncher esté fijado como home y el fondo de pantalla aplicado, preguntar al usuario (con `AskUserQuestion`) si desea instalar **una de estas apps, ambas, o ninguna**:
+
+| App | Archivo APK | Drive ID / Link público | SHA256 |
+| --- | --- | --- | --- |
+| **DrillWayNeo TV Ligera** | `DrillWayNeo_TV-Ligera_0.4.0-rc.96_armv7.apk` (11.72 MB) | `1Zu6he55DWMQWLaD14FEvtxUp1brU3mqa` ([Drive](https://drive.google.com/file/d/1Zu6he55DWMQWLaD14FEvtxUp1brU3mqa/view?usp=sharing)) | `07997C011F1DA5B7DCB754B3767B8407D530A6D78754B4AFC47E77C05E723B60` |
+| **CamWayTV** | `CamWayTV-4.4-logo-nuevo-armeabi-v7a.apk` (21.13 MB) | `1_asQ_z3tI0CWdnMb1pWOs-UV389Xxm_w` ([Drive](https://drive.google.com/file/d/1_asQ_z3tI0CWdnMb1pWOs-UV389Xxm_w/view?usp=sharing)) | `B33E62E1D2EAF3430C4E69462D35C00BB759B658E56A2778BA7577698B8930F0` |
+
+```powershell
+# Descargar la(s) elegida(s) desde Drive e instalar sin -g
+gdrive readonly download 1Zu6he55DWMQWLaD14FEvtxUp1brU3mqa --out "$dir\DrillWayNeo_TV-Ligera_0.4.0-rc.96_armv7.apk"
+& $ADB -s $d install -r "$dir\DrillWayNeo_TV-Ligera_0.4.0-rc.96_armv7.apk"
+
+gdrive readonly download 1_asQ_z3tI0CWdnMb1pWOs-UV389Xxm_w --out "$dir\CamWayTV-4.4-logo-nuevo-armeabi-v7a.apk"
+& $ADB -s $d install -r "$dir\CamWayTV-4.4-logo-nuevo-armeabi-v7a.apk"
+```
+
+*(Verificar compatibilidad `armeabi-v7a` con `getprop ro.product.cpu.abilist` si el TV fuera solo 64-bit. Toda app instalada en este paso pasa automáticamente a la lista de apps protegidas.)*
+
 ## Apps protegidas del usuario
 
 Antes de empezar la Fase 4, preguntar: "¿Tenés apps propias instaladas en el TV que no quieras que toque?" (ej.: clientes de cámaras, Kodi, Home Assistant, Jellyfin, etc.). Anotarlas y agregarlas a la lista de "nunca borrar" de esta sesión.
