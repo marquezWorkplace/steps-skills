@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "marquezg-plugins",
+  "name": "steps-skills",
   "description": "Plugins propios para Claude Code",
   "owner": {
     "name": "MarquezG"

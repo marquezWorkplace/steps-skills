@@ -1,11 +1,11 @@
-# claude-plugins
+# steps-skills
 
 Marketplace propio de plugins para Claude Code.
 
 ## Agregarlo
 
 ```
-/plugin marketplace add marquezWorkplace/claude-plugins
+/plugin marketplace add marquezWorkplace/steps-skills
 ```
 
 Después, instalá el que quieras con `/plugin install <nombre>`.
