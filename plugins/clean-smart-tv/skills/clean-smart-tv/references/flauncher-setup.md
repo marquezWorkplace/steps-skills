@@ -36,7 +36,7 @@ WebFetch("https://f-droid.org/api/v1/packages/me.zhanghai.android.files", "retur
 ## Instalación
 
 ```powershell
-$dir = "<scratchpad>\apks"
+$dir = "<scratchpad>\clean-smart-tv-<fecha>\apks"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 # Descargar los 3 APKs
@@ -91,11 +91,7 @@ Dos pasos críticos: primero asignar el rol/actividad HOME, después deshabilita
 - Al deshabilitar `com.google.android.tungsten.setupwraith` en TVs Skyworth, ADB puede desconectarse brevemente (`error: closed` / `device offline`) por un reinicio rápido del servicio; esperar unos segundos y reconectar con `adb connect`.
 
 ### Si el usuario necesita volver atrás
-```powershell
-& $ADB -s $d shell "pm enable com.google.android.apps.tv.launcherx"
-& $ADB -s $d shell "pm enable com.google.android.tungsten.setupwraith"
-& $ADB -s $d shell "cmd package set-home-activity com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.home.HomeActivity"
-```
+Ver sección **Restaurar el launcher viejo** en `references/safety-rules.md`.
 
 ## Primer arranque y configuración de FLauncher
 
@@ -159,7 +155,3 @@ gdrive readonly download 1_asQ_z3tI0CWdnMb1pWOs-UV389Xxm_w --out "$dir\CamWayTV-
 ```
 
 *(Verificar compatibilidad `armeabi-v7a` con `getprop ro.product.cpu.abilist` si el TV fuera solo 64-bit. Toda app instalada en este paso pasa automáticamente a la lista de apps protegidas.)*
-
-## Apps protegidas del usuario
-
-Antes de empezar la Fase 4, preguntar: "¿Tenés apps propias instaladas en el TV que no quieras que toque?" (ej.: clientes de cámaras, Kodi, Home Assistant, Jellyfin, etc.). Anotarlas y agregarlas a la lista de "nunca borrar" de esta sesión.

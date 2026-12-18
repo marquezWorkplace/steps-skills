@@ -12,7 +12,7 @@ El TV Daewoo YA está limpio. Esta skill es para **otros** TVs. Si el usuario pi
 El flujo es, en este orden exacto:
 
 1. **ADB** — confirmar conexión al TV, autorizar si hace falta.
-2. **Inventario** — listar paquetes, servicios, RAM, red; identificar marca / ODM / Android.
+2. **Inventario y selección de apps** — listar paquetes, servicios, RAM, red; identificar marca / ODM / Android; mostrar al usuario las apps instaladas en el TV y preguntar **cuáles dejar y cuáles borrar**.
 3. **FLauncher** — instalar + fijar como home + aplicar la config base (sin reposo/salvapantallas, categorías y fondo de pantalla desde Google Drive), **sin pedir permiso para cada paso**: estos cambios son seguros y reversibles.
 4. **Candidatos de limpieza** — clasificar y presentar la lista. **Detenerse acá y esperar autorización explícita antes de desinstalar nada.**
 5. **Ejecución** — con la lista aprobada, desinstalar/desactivar y medir RAM antes/después.
@@ -55,7 +55,7 @@ Si el TV se cae de la red durante el proceso (dispositivo `offline`), revisar la
 - Build fingerprint y OEM (`ro.product.brand`, `ro.product.manufacturer`, `ro.oem.key1`, `ro.hardware`).
 - Conexiones de red salientes (`ss -tnp`) — útil para detectar telemetría activa.
 
-**Guardar la inventario** en el directorio de scratchpad en un archivo `inventory.txt` con fecha; servirá de evidencia de "estado antes" y de referencia para ver qué reinstalar si algo se rompe.
+**Guardar el inventario** en `<scratchpad>/clean-smart-tv-<fecha>/inventory.txt` (crear esta carpeta al inicio de la Fase 2 y reutilizarla en Fases 3 y 5); servirá de evidencia de "estado antes" y de referencia para ver qué reinstalar si algo se rompe.
 
 **Clasificar** los paquetes contra los patrones de `references/classification-patterns.md`. Grosso modo salen 5 cajones:
 
@@ -67,7 +67,14 @@ Si el TV se cae de la red durante el proceso (dispositivo `offline`), revisar la
 | **Streaming preinstalado** | Netflix, Prime, YouTube, Disney+, Pluto, Rakuten, Tubi, Xumo | Depende del uso — preguntar |
 | **OEM bloat / adware / telemetría** | ver `classification-patterns.md` por OEM (Skyworth/Coocaa/CLTV/MediaTek demo/PlayAutoInstallStub/fabricante local) | Candidatos a quitar |
 
-El usuario también puede tener **apps propias protegidas** (en el Daewoo fue CamWay, su sistema de cámaras). **Siempre preguntar antes de tocar** cualquier app con prefijo de dominio ajeno a Google/Android/OEM detectado: suele ser software del usuario. Si en la Fase 1 el usuario no mencionó cuáles son "suyas", pedírselas antes de la Fase 4.
+**Listar apps instaladas y preguntar cuáles dejar y cuáles borrar:**
+Antes de pasar a la Fase 3, combinar `pm list packages -3` con los launchers (`LEANBACK_LAUNCHER` y `CATEGORY_LAUNCHER`, ver `references/inventory-commands.md`) para mostrar al usuario una lista completa de las apps instaladas en el televisor (apps de usuario, sideloaded como Super o CamWay, streaming como Netflix, Prime, YouTube, Disney+, etc. — omitiendo los paquetes internos de *Core sistema*) y preguntarle explícitamente:
+- **¿Qué apps querés dejar instaladas?** (se protegen y se excluyen de la limpieza en Fase 4/5).
+- **¿Qué apps querés borrar?** (pasan directamente a la lista de candidatos de Fase 4).
+
+**Detenerse acá y esperar la respuesta del usuario antes de pasar a la Fase 3.**
+
+El usuario también puede tener **apps propias protegidas** (en el Daewoo fue CamWay, su sistema de cámaras). **Siempre preguntar antes de tocar** cualquier app con prefijo de dominio ajeno a Google/Android/OEM detectado: suele ser software del usuario.
 
 ## Fase 3 — FLauncher (instalación + configuración)
 
@@ -113,7 +120,7 @@ Agrupar por cajón (OEM bloat / telemetría / streaming no usado / accesorios in
 
 Hacer **al menos estas 4 preguntas** con `AskUserQuestion` antes de ejecutar:
 1. ¿Usa antena TV por aire (DVB/ISDB/ATSC)? → define si mantener LiveTV / DtvKit / cltv.mal / AstroTV.
-2. ¿Qué apps de streaming conserva? (multi-select: Netflix / Prime / YouTube / ninguna / otras) → define si quitar com.netflix.ninja / com.amazon.amazonvideo.livingroom / com.google.android.youtube.tv.
+2. Confirmar la selección de apps de la Fase 2 (streaming como Netflix / Super / Prime / YouTube y apps de usuario) si quedó alguna sin definir, asegurando que todas las marcadas para conservar queden fuera de la lista de eliminación.
 3. ¿Mantener "Find my remote" (buzzer del control), TalkBack (lector de pantalla), proveedores Calendar/Contactos?
 4. ¿Nivel: `pm uninstall --user 0` (más agresivo, más reversible por `pm install-existing`) o `pm disable-user --user 0` (más conservador)?
 

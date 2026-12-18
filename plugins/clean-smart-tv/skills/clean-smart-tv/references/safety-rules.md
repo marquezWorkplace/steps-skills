@@ -40,7 +40,7 @@ Un `adb reboot` corta cualquier cosa que el usuario esté mirando (cámaras, pel
 
 | Lo que uno quiere | Opción agresiva | Opción segura | Cuándo usar cuál |
 |---|---|---|---|
-| Quitar app de usuario | `pm uninstall --user 0 <pkg>` | `pm disable-user --user 0 <pkg>` | Uninstall cuando la app es de `/system` o `/system_ext` y no es `PERSISTENT`. Disable-user cuando es `PERSISTENT` o cuando queres poder revertir con un click (desde Settings). |
+| Quitar app de `/system` o `/data/app` | `pm uninstall --user 0 <pkg>` | `pm disable-user --user 0 <pkg>` | Uninstall cuando la app es de `/system` o `/system_ext` y no es `PERSISTENT`. Para apps en `/data/app/` (sideloaded/Play Store), `uninstall --user 0` borra el APK del equipo (no revierte con `install-existing`); usar `disable-user` o respaldar el APK con `adb pull` antes de desinstalar. |
 | Ocultar icono de launcher | `pm disable <pkg>/<activity>` | Ocultar en FLauncher (⚙ → Applications → Hide) | `pm disable` en priv-app del sistema devuelve `SecurityException` (shell no puede). La UI de FLauncher funciona siempre. |
 | Liberar RAM temporalmente | `am kill-all` | `am force-stop <pkg>` | Force-stop para apps puntuales; kill-all para limpieza masiva de caché (el sistema re-arranca lo esencial). |
 | Ver el estado real post-cambio | polling repetitivo | Un solo `dumpsys meminfo` tras 3-5 segundos de espera | Los procesos no mueren instantáneo. Esperar y medir una vez. |
@@ -58,11 +58,12 @@ pm enable <paquete>
 ```
 cmd package install-existing <paquete>
 ```
-Esto funciona porque el APK sigue vivo en `/system/` o `/system_ext/`; solo se había "desinstalado" del usuario 0. Si falla con "package not found", el APK se removió realmente (raro con `--user 0`) y hay que reinstalar manualmente o factory reset.
+Esto funciona **solo para apps preinstaladas** porque el APK sigue vivo en `/system/` o `/system_ext/`; solo se había "desinstalado" del usuario 0. Para apps instaladas en `/data/app/` (Play Store o sideloaded como Super), `pm uninstall --user 0` elimina el APK y `install-existing` falla con "package not found": si el usuario quiere poder revertirla, usar `pm disable-user --user 0` o hacer `adb pull` del APK antes de quitarla.
 
 ### Restaurar el launcher viejo
 ```
 pm enable com.google.android.apps.tv.launcherx
+pm enable com.google.android.tungsten.setupwraith
 cmd package set-home-activity com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.home.HomeActivity
 ```
 
@@ -74,7 +75,7 @@ settings put secure screensaver_activate_on_sleep 1
 
 ## Log obligatorio
 
-Para que todo sea reversible sin memorizar nada, al principio de la Fase 5 crear:
+Para que todo sea reversible sin memorizar nada, al principio de la **Fase 2** crear la carpeta de sesión y reutilizarla en Fases 3 y 5:
 ```
 <scratchpad>/clean-smart-tv-<fecha>/
     inventory.txt       # salida completa de pm list packages -f + dumpsys meminfo

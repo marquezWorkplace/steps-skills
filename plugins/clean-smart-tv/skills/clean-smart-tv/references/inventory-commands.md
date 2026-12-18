@@ -29,8 +29,9 @@ De lo que sale decidimos:
 # Deshabilitados
 & $ADB -s $d shell "pm list packages -d"
 
-# Lanzables desde el launcher Android TV
-& $ADB -s $d shell "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER 2>/dev/null | grep -E 'name=|packageName=' | head -80"
+# Lanzables desde Android TV (LEANBACK_LAUNCHER) y apps sideloaded/móvil (LAUNCHER)
+& $ADB -s $d shell "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER 2>/dev/null | grep -E 'name=|packageName='"
+& $ADB -s $d shell "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null | grep -E 'name=|packageName='"
 
 # Launcher por defecto (home)
 & $ADB -s $d shell "cmd package resolve-activity -c android.intent.category.HOME --brief | tail -1"
@@ -104,7 +105,7 @@ Destinos normales Google TV:
 - `mtalk.google.com:5228` — push FCM/GCM (normal, persistente)
 
 Destinos **a investigar**:
-- IPs de China (`1.1.*`, `14.*`, `58.*`, `59.*`, `61.*`, `103.*`, `180.*`, `210.*`, `220.*`) — telémetría OEM habitual.
+- IPs de China (`14.*`, `58.*`, `59.*`, `61.*`, `103.*`, `180.*`, `210.*`, `220.*`) — telemetría OEM habitual.
 - Dominios que no son del OEM declarado (ej.: un TV "Daewoo" llamando a dominios chinos random).
 - Puertos extraños: 7711, 8899, 9527 (asociados a backdoors conocidos tipo Adups).
 
