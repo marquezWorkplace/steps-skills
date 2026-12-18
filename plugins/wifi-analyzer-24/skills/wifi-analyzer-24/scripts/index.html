@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetworkWay — Analizador Wi-Fi 2.4 GHz</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #161d26;
+    --panel-alt: #1c2530;
+    --border: #283444;
+    --text: #e6edf3;
+    --muted: #8b9bb0;
+    --green: #2ecc71;
+    --amber: #f1c40f;
+    --red: #e74c3c;
+    --blue: #3498db;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 16px;
+  }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dot-live { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+  .dot-live.busy { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot-live.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  h1 { font-size: 16px; font-weight: 600; }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+    background: rgba(46, 204, 113, 0.14); color: var(--green); border: 1px solid rgba(46, 204, 113, 0.35);
+  }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  select, button, input[type="text"] {
+    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  button { cursor: pointer; font-weight: 500; transition: background 0.15s, border-color 0.15s; }
+  button:hover { background: #243040; border-color: #3d4f66; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+  button.primary:hover { background: #388bfd; }
+  button.danger { border-color: rgba(231, 76, 60, 0.45); color: #f58a7e; }
+  button.danger:hover { background: rgba(231, 76, 60, 0.16); }
+
+  .alert-box {
+    display: none; background: rgba(231, 76, 60, 0.12); border: 1px solid rgba(231, 76, 60, 0.45);
+    color: #ffd0cb; border-radius: 8px; padding: 10px 14px; font-size: 12.5px;
+  }
+  .alert-box strong { color: #ff7b6b; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .card-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .kpi-main { font-size: 22px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .ch-bars { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .ch-bar-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 8px; font-size: 12px; }
+  .bar-track { height: 8px; background: #0c1116; border-radius: 4px; overflow: hidden; border: 1px solid #222d3b; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+
+  .panel-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .panel-title { font-size: 14px; font-weight: 600; }
+  .chart-wrap { position: relative; width: 100%; height: 320px; background: #0b1015; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .tooltip {
+    position: absolute; pointer-events: none; display: none;
+    background: rgba(15, 20, 25, 0.96); border: 1px solid #3d4f66; border-radius: 6px;
+    padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); z-index: 10; min-width: 210px;
+  }
+  .tooltip strong { display: block; margin-bottom: 4px; font-size: 13px; }
+  .legend-inline { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted); align-items: center; }
+  .legend-inline label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+  .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 780px) { .rec-grid { grid-template-columns: 1fr; } }
+  .rec-box {
+    background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  .rec-box.best { border-color: var(--green); background: rgba(46, 204, 113, 0.07); }
+  .rec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .rec-ch { font-weight: 700; font-size: 14px; }
+  .pill { font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+  .pill-ok { background: rgba(46, 204, 113, 0.18); color: var(--green); }
+  .pill-warn { background: rgba(241, 196, 15, 0.18); color: var(--amber); }
+  .pill-bad { background: rgba(231, 76, 60, 0.18); color: var(--red); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; background: var(--panel-alt); }
+  th:hover { color: var(--text); }
+  tr.net-row { cursor: pointer; transition: background 0.12s; }
+  tr.net-row:hover { background: rgba(255,255,255,0.04); }
+  tr.net-row.selected { background: rgba(52, 152, 219, 0.16); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .sig-cell { display: flex; align-items: center; gap: 8px; }
+  .sig-mini { width: 52px; height: 6px; background: #0c1116; border-radius: 3px; overflow: hidden; }
+  .sig-mini > div { height: 100%; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 11.5px; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 11px; padding: 4px 0 8px; }
+
+  .guide-card {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(135deg, rgba(31, 111, 235, 0.12), rgba(22, 29, 38, 0.95));
+    border: 1px solid rgba(56, 139, 253, 0.4);
+  }
+  .guide-card-info { display: flex; flex-direction: column; gap: 3px; }
+  .guide-card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .guide-card-sub { font-size: 12px; color: var(--muted); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6, 10, 15, 0.78);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: 100%; max-width: 780px; max-height: 88vh; display: flex; flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6); overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--panel-alt);
+  }
+  .modal-head h2 { font-size: 15px; font-weight: 600; }
+  .modal-close {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    width: 30px; height: 30px; border-radius: 6px; font-size: 16px; line-height: 1; padding: 0;
+  }
+  .modal-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+  .modal-body {
+    padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    font-size: 13px; line-height: 1.5;
+  }
+  .modal-live-banner {
+    background: rgba(46, 204, 113, 0.1); border: 1px solid rgba(46, 204, 113, 0.35);
+    border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: var(--text);
+  }
+  .modal-live-banner.warn {
+    background: rgba(231, 76, 60, 0.12); border-color: rgba(231, 76, 60, 0.45);
+  }
+  .guide-section {
+    background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
+  }
+  .guide-section h3 {
+    font-size: 13.5px; font-weight: 600; margin-bottom: 8px; color: #74b9ff;
+  }
+  .guide-section ol, .guide-section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .guide-section li { color: var(--text); }
+  .guide-section code {
+    background: #0b1015; border: 1px solid var(--border); border-radius: 4px;
+    padding: 1px 5px; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; color: #79c0ff;
+  }
+  .modal-foot {
+    display: flex; justify-content: flex-end; padding: 10px 18px;
+    border-top: 1px solid var(--border); background: var(--panel-alt);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="title-wrap">
+      <div class="dot-live" id="liveDot"></div>
+      <div>
+        <h1>NetworkWay <span style="font-weight:400; color:var(--muted); font-size:13px">· Analizador Wi-Fi 2.4 GHz</span></h1>
+        <div style="font-size:11px; color:var(--muted)" id="scanMeta">Iniciando escaneo...</div>
+      </div>
+      <span class="badge" id="engineBadge">Conectando...</span>
+    </div>
+    <div class="controls">
+      <select id="refreshSelect" title="Auto-refresco">
+        <option value="0">Auto: Pausado</option>
+        <option value="3000">Auto: cada 3 s</option>
+        <option value="5000" selected>Auto: cada 5 s</option>
+        <option value="10000">Auto: cada 10 s</option>
+      </select>
+      <button class="primary" id="btnRescan">↻ Escanear ahora</button>
+      <button id="btnExportCsv">↓ CSV</button>
+      <button id="btnExportJson">↓ JSON</button>
+      <button class="danger" id="btnStop" title="Detener el servidor local">■ Detener</button>
+    </div>
+  </header>
+
+  <div class="alert-box" id="alertBox"></div>
+
+  <section class="kpis">
+    <div class="card">
+      <div class="card-label">Canal recomendado (20 MHz)</div>
+      <div class="kpi-main" id="kpiBestCh">—</div>
+      <div class="kpi-sub" id="kpiBestSub">Evaluando canales no solapados (1, 6, 11)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Saturación en canales 1 / 6 / 11</div>
+      <div class="ch-bars" id="kpiBars"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Redes 2.4 GHz detectadas</div>
+      <div class="kpi-main" id="kpiCount">0</div>
+      <div class="kpi-sub" id="kpiCountSub">—</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Alertas de configuración</div>
+      <div class="kpi-main" id="kpiAlerts">0</div>
+      <div class="kpi-sub" id="kpiAlertsSub">—</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <div class="panel-title">Espectro 2.4 GHz — Solapamiento de Canales</div>
+      <div class="legend-inline">
+        <label><input type="checkbox" id="chkHideWeak"> Ocultar débiles (&lt; -85 dBm)</label>
+        <label><input type="checkbox" id="chkShowLabels" checked> Mostrar nombres</label>
+        <span>Línea punteada = 40 MHz (evitar en 2.4 GHz)</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="spectrumCanvas"></canvas>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <div class="panel-title">Diagnóstico de canales recomendados (1, 6 y 11)</div>
+      <span style="font-size:11px; color:var(--muted)">Ponderado por potencia (dBm), interferencia co-canal y solapamiento adyacente</span>
+    </div>
+    <div class="rec-grid" id="recGrid"></div>
+  </section>
+
+  <section class="card guide-card">
+    <div class="guide-card-info">
+      <div class="guide-card-title">Guía de solución y debugging para redes saturadas / colapsadas</div>
+      <div class="guide-card-sub" id="guideCardSub">Pasos para cambiar el canal del router a 20 MHz, reducir interferencia y diagnosticar microcortes o ping alto.</div>
+    </div>
+    <button class="primary" id="btnOpenGuide">Ver instrucciones</button>
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <div class="panel-title">Detalle de redes detectadas</div>
+      <input type="text" id="searchInput" placeholder="Filtrar SSID, BSSID o canal...">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="ssid">SSID</th>
+            <th data-sort="bssid">BSSID (MAC)</th>
+            <th data-sort="rssi">Señal (dBm)</th>
+            <th data-sort="channel">Canal</th>
+            <th data-sort="width">Ancho</th>
+            <th data-sort="qbss">Uso AP (QBSS)</th>
+            <th data-sort="phy">Radio</th>
+            <th>Diagnóstico</th>
+          </tr>
+        </thead>
+        <tbody id="netTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    NetworkWay · Analizador Wi-Fi 2.4 GHz · 100% local y offline · Herramienta de diagnóstico de campo
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="guideModalTitle">NetworkWay — Guía de cambio de canal y debugging</h2>
+      <button class="modal-close" id="btnCloseGuide" title="Cerrar (Esc)">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-live-banner" id="modalLiveBanner">
+        Escaneando espectro para sugerir el mejor canal...
+      </div>
+
+      <div class="guide-section">
+        <h3>1. Cómo cambiar el canal de Wi-Fi en el router (paso a paso)</h3>
+        <ol>
+          <li>Abre el navegador e ingresa la IP del router (las más comunes son <code>192.168.0.1</code>, <code>192.168.1.1</code> o <code>192.168.100.1</code>). Si no la conoces, abre <code>cmd</code>, ejecuta <code>ipconfig</code> y copia la <strong>Puerta de enlace predeterminada</strong>.</li>
+          <li>Inicia sesión con el usuario y clave del router (suelen estar en la etiqueta debajo del equipo).</li>
+          <li>Ve a <strong>Wi-Fi / Wireless / WLAN → Red 2.4 GHz</strong>.</li>
+          <li>Cambia <strong>Canal (Channel)</strong> de <em>Automático</em> a <strong>fijo</strong>: selecciona el canal recomendado por NetworkWay (siempre <strong>1, 6 u 11</strong>; evita canales intermedios como 2–5 o 7–10).</li>
+          <li>Cambia <strong>Ancho de canal (Channel Width)</strong> a <strong>20 MHz</strong>. Desactiva <code>40 MHz</code> o <code>20/40 MHz Auto</code> porque en 2.4 GHz genera interferencia con canales vecinos.</li>
+          <li>Guarda los cambios (el Wi-Fi se reiniciará 15–30 s) y pulsa <strong>Escanear ahora</strong> en NetworkWay para verificar.</li>
+        </ol>
+      </div>
+
+      <div class="guide-section">
+        <h3>2. Qué hacer si todos los canales (1, 6 y 11) están saturados</h3>
+        <ul>
+          <li><strong>Baja la potencia TX si tienes varios APs:</strong> poner todos los APs en <em>Máximo</em> hace que se interfieran entre sí y que los clientes queden "pegados" al AP lejano. Usa potencia <em>Media</em> o <em>Baja</em> en espacios cerrados.</li>
+          <li><strong>Elimina repetidores inalámbricos (extensores):</strong> cada repetidor en 2.4 GHz consume el doble de tiempo aire. Reemplázalo por un AP cableado por Ethernet.</li>
+          <li><strong>Cablea equipos fijos:</strong> PCs de escritorio, TVs, consolas y cámaras/DVRs conectados por cable liberan inmediatamente el canal Wi-Fi.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h3>3. Checklist de debugging para redes colapsadas (lentitud, microcortes, ping alto)</h3>
+        <ul>
+          <li><strong>Separa problema de Wi-Fi vs. proveedor (ISP):</strong> abre dos ventanas de <code>cmd</code> y ejecuta en paralelo <code>ping -t 192.168.1.1</code> (IP de tu router) y <code>ping -t 8.8.8.8</code>.
+            Si el ping sube o pierde paquetes hacia el <strong>router</strong>, el cuello de botella es el Wi-Fi; si al router responde en <code>&lt;5 ms</code> pero falla hacia <code>8.8.8.8</code>, el problema está en el enlace de Internet (WAN/ISP).</li>
+          <li><strong>Revisa la columna QBSS (Uso AP):</strong> si supera <strong>50–60%</strong>, el canal está colapsado aunque la señal marque fuerte (ej. <code>-50 dBm</code>).</li>
+          <li><strong>Desactiva modos antiguos (802.11b):</strong> configura el radio en <strong>802.11g/n</strong> o <strong>n/ax</strong>. Un solo dispositivo antiguo transmitiendo a 1 Mbps ralentiza toda la celda Wi-Fi.</li>
+          <li><strong>Revisa interferencia no-Wi-Fi (invisible en el espectro):</strong> hornos microondas, teléfonos inalámbricos 2.4 GHz, monitores de bebé, USB 3.0 sin blindaje y Bluetooth intenso. Aleja el router al menos 1.5–2 m de estos equipos y de superficies metálicas/espejos.</li>
+          <li><strong>Controla saturación de subida y SSIDs:</strong> verifica si un equipo está subiendo backups/videos al 100% del enlace (activa <em>QoS / Smart Queue</em> si tu router lo soporta) y no publiques más de 2–3 SSIDs distintos en 2.4 GHz (cada SSID extra consume tiempo aire con beacons).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="primary" id="btnCloseGuideFoot">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PALETTE = [
+  "#3498db", "#e74c3c", "#2ecc71", "#f39c12", "#9b59b6",
+  "#1abc9c", "#e67e22", "#e84393", "#00cec9", "#fdcb6e", "#74b9ff", "#a29bfe"
+];
+
+let lastPayload = null;
+let networks = [];
+let selectedBssid = null;
+let hoveredBssid = null;
+let sortKey = "rssi";
+let sortAsc = false;
+let curveHitboxes = [];
+let timerId = null;
+let isScanning = false;
+
+function colorForBssid(bssid) {
+  let h = 0;
+  for (let i = 0; i < bssid.length; i++) h = (h * 31 + bssid.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function getChannelBounds(n) {
+  // Returns [leftCh, rightCh] occupied by the network
+  if (n.width === 40) {
+    if (n.widthDetail && n.widthDetail.includes("(-)")) return [n.channel - 6.1, n.channel + 2.1];
+    if (n.widthDetail && n.widthDetail.includes("(+)")) return [n.channel - 2.1, n.channel + 6.1];
+    return [n.channel - 4.1, n.channel + 4.1];
+  }
+  return [n.channel - 2.1, n.channel + 2.1];
+}
+
+function evaluateChannel(targetCh, list) {
+  let rawScore = 0;
+  let coChannel = 0;
+  let adjacent = 0;
+  let wide40Hit = false;
+  const targetLeft = targetCh - 2;
+  const targetRight = targetCh + 2;
+
+  for (const n of list) {
+    const [nLeft, nRight] = getChannelBounds(n);
+    const overlap = Math.min(targetRight, nRight) - Math.max(targetLeft, nLeft);
+    if (overlap > 0.2) {
+      const strength = Math.max(0.05, Math.min(1, (n.rssi + 95) / 55));
+      if (n.channel === targetCh) {
+        coChannel++;
+        rawScore += strength * (n.width === 40 ? 44 : 38);
+      } else {
+        adjacent++;
+        const ratio = Math.min(1, overlap / 4);
+        rawScore += strength * ratio * 44;
+      }
+      if (n.width === 40) wide40Hit = true;
+    }
+  }
+  return { channel: targetCh, pct: Math.min(100, Math.round(rawScore)), coChannel, adjacent, wide40Hit };
+}
+
+function statusColor(pct) {
+  if (pct <= 35) return "var(--green)";
+  if (pct <= 65) return "var(--amber)";
+  return "var(--red)";
+}
+
+function statusLabel(pct) {
+  if (pct <= 35) return { text: "Limpio", cls: "pill-ok" };
+  if (pct <= 65) return { text: "Moderado", cls: "pill-warn" };
+  return { text: "Saturado", cls: "pill-bad" };
+}
+
+function getFilteredNetworks() {
+  const hideWeak = document.getElementById("chkHideWeak").checked;
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  return networks.filter(n => {
+    if (hideWeak && n.rssi < -85) return false;
+    if (q && !n.ssid.toLowerCase().includes(q) && !n.bssid.toLowerCase().includes(q) && String(n.channel) !== q) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function renderKPIs() {
+  const evals = [1, 6, 11].map(ch => evaluateChannel(ch, networks));
+  const best = [...evals].sort((a, b) => a.pct - b.pct)[0];
+  const st = statusLabel(best.pct);
+
+  document.getElementById("kpiBestCh").innerHTML =
+    `Canal ${best.channel} <span class="pill ${st.cls}">${st.text} (${best.pct}%)</span>`;
+  document.getElementById("kpiBestSub").textContent =
+    `${best.coChannel} en mismo canal · ${best.adjacent} con solapamiento adyacente`;
+
+  document.getElementById("kpiBars").innerHTML = evals.map(e => `
+    <div class="ch-bar-row">
+      <strong>Ch ${e.channel}</strong>
+      <div class="bar-track"><div class="bar-fill" style="width:${e.pct}%; background:${statusColor(e.pct)}"></div></div>
+      <span style="text-align:right; color:${statusColor(e.pct)}; font-weight:600">${e.pct}%</span>
+    </div>
+  `).join("");
+
+  const strong = networks.filter(n => n.rssi >= -70).length;
+  const ignored5 = lastPayload && lastPayload.ignored5Ghz ? ` · ${lastPayload.ignored5Ghz} en 5 GHz ignoradas` : "";
+  document.getElementById("kpiCount").textContent = networks.length;
+  document.getElementById("kpiCountSub").textContent = `${strong} con señal fuerte (≥ -70 dBm)${ignored5}`;
+
+  const wide40 = networks.filter(n => n.width === 40);
+  const badCh = networks.filter(n => ![1, 6, 11].includes(n.channel));
+  const totalAlerts = wide40.length + badCh.length;
+  document.getElementById("kpiAlerts").innerHTML =
+    `<span style="color:${totalAlerts ? 'var(--red)' : 'var(--green)'}">${totalAlerts}</span>`;
+  document.getElementById("kpiAlertsSub").textContent =
+    totalAlerts
+      ? `${wide40.length} red(es) en 40 MHz · ${badCh.length} en canales intermedios`
+      : "Sin problemas de ancho de canal ni solapamiento";
+
+  document.getElementById("recGrid").innerHTML = evals.map(e => {
+    const lbl = statusLabel(e.pct);
+    const isBest = e.channel === best.channel;
+    const notes = [];
+    if (e.coChannel === 0 && e.adjacent === 0) notes.push("Libre de redes cercanas.");
+    if (e.coChannel > 0) notes.push(`${e.coChannel} red(es) en canal ${e.channel}.`);
+    if (e.adjacent > 0) notes.push(`${e.adjacent} red(es) solapando desde canales vecinos.`);
+    if (e.wide40Hit) notes.push("⚠ Afectado por AP en 40 MHz.");
+    return `
+      <div class="rec-box ${isBest ? 'best' : ''}">
+        <div class="rec-head">
+          <span class="rec-ch">Canal ${e.channel} ${isBest ? '★ Recomendado' : ''}</span>
+          <span class="pill ${lbl.cls}">${lbl.text} · ${e.pct}%</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted)">${notes.join(" ")}</div>
+      </div>
+    `;
+  }).join("");
+
+  const allSaturated = evals.every(e => e.pct > 65);
+  const guideSub = document.getElementById("guideCardSub");
+  const modalBanner = document.getElementById("modalLiveBanner");
+  if (allSaturated) {
+    guideSub.textContent = `Los 3 canales principales están saturados (mejor opción actual: Canal ${best.channel} con ${best.pct}%). Revisa la guía para descongestionar la red.`;
+    modalBanner.className = "modal-live-banner warn";
+    modalBanner.innerHTML = `<strong>Alerta de saturación general:</strong> los canales 1, 6 y 11 superan el 65%. Opción menos congestionada: <strong>Canal ${best.channel} (${best.pct}%) en 20 MHz</strong>. Aplica también los pasos de la sección 2 (ajustar potencia TX, evitar repetidores inalámbricos y cablear equipos fijos).`;
+  } else {
+    guideSub.textContent = `Sugerencia actual: configurar el router en Canal ${best.channel} (20 MHz · ${best.pct}% de saturación). Abre la guía para ver el paso a paso.`;
+    modalBanner.className = "modal-live-banner";
+    modalBanner.innerHTML = `<strong>Recomendación actual de NetworkWay:</strong> configura tu router en <strong>Canal ${best.channel} fijo</strong> con ancho de canal <strong>20 MHz</strong> (${st.text}, ${best.pct}% de saturación).`;
+  }
+}
+
+function renderChart() {
+  const canvas = document.getElementById("spectrumCanvas");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = rect.height;
+  const pad = { top: 24, right: 24, bottom: 36, left: 48 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const chToX = ch => pad.left + ((ch - (-1)) / 16) * plotW;
+  const dbmToY = dbm => pad.top + ((-30 - dbm) / 70) * plotH;
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.font = "11px Consolas, monospace";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let dbm = -30; dbm >= -100; dbm -= 10) {
+    const y = dbmToY(dbm);
+    ctx.strokeStyle = dbm === -100 ? "#384759" : "#1c2633";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(W - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = "#7b8da3";
+    ctx.fillText(`${dbm}`, pad.left - 8, y);
+  }
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (let ch = 1; ch <= 13; ch++) {
+    const x = chToX(ch);
+    const isPrimary = [1, 6, 11].includes(ch);
+    ctx.strokeStyle = isPrimary ? "rgba(46, 204, 113, 0.25)" : "#18212c";
+    ctx.lineWidth = isPrimary ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, pad.top);
+    ctx.lineTo(x, H - pad.bottom);
+    ctx.stroke();
+
+    ctx.fillStyle = isPrimary ? "#2ecc71" : "#7b8da3";
+    ctx.font = isPrimary ? "bold 11px Segoe UI, sans-serif" : "11px Segoe UI, sans-serif";
+    ctx.fillText(`Ch ${ch}`, x, H - pad.bottom + 8);
+  }
+
+  const list = getFilteredNetworks();
+  const showLabels = document.getElementById("chkShowLabels").checked;
+  curveHitboxes = [];
+
+  for (const n of list) {
+    const [chL, chR] = getChannelBounds(n);
+    const xLeft = chToX(chL);
+    const xRight = chToX(chR);
+    const xCenter = (xLeft + xRight) / 2;
+    const yTop = dbmToY(Math.max(-100, Math.min(-30, n.rssi)));
+    const yBase = dbmToY(-100);
+    const isActive = selectedBssid === n.bssid || hoveredBssid === n.bssid;
+    const dimmed = (selectedBssid || hoveredBssid) && !isActive;
+
+    const shoulder = (xRight - xLeft) * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(xLeft, yBase);
+    ctx.bezierCurveTo(xLeft + shoulder * 0.5, yBase, xLeft + shoulder * 0.6, yTop, xLeft + shoulder, yTop);
+    ctx.lineTo(xRight - shoulder, yTop);
+    ctx.bezierCurveTo(xRight - shoulder * 0.6, yTop, xRight - shoulder * 0.5, yBase, xRight, yBase);
+    ctx.closePath();
+
+    ctx.save();
+    ctx.globalAlpha = dimmed ? 0.12 : (isActive ? 0.38 : 0.2);
+    ctx.fillStyle = n.color;
+    ctx.fill();
+
+    ctx.globalAlpha = dimmed ? 0.3 : 1;
+    ctx.strokeStyle = n.color;
+    ctx.lineWidth = isActive ? 3 : 2;
+    if (n.width === 40) ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.restore();
+
+    if (showLabels && !dimmed) {
+      ctx.font = isActive ? "bold 11px Segoe UI, sans-serif" : "10.5px Segoe UI, sans-serif";
+      ctx.fillStyle = isActive ? "#ffffff" : n.color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(n.ssid, xCenter, yTop - 4);
+    }
+
+    curveHitboxes.push({ net: n, xLeft, xRight, yTop, yBase, xCenter });
+  }
+}
+
+function renderTable() {
+  const list = getFilteredNetworks().sort((a, b) => {
+    const va = a[sortKey] ?? -999;
+    const vb = b[sortKey] ?? -999;
+    if (typeof va === "string") return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va - vb : vb - va;
+  });
+
+  const tbody = document.getElementById("netTableBody");
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px">No se detectaron redes 2.4 GHz (o no coinciden con el filtro).</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(n => {
+    const pctSig = Math.max(5, Math.min(100, Math.round(((n.rssi + 100) / 65) * 100)));
+    const sigCol = n.rssi >= -65 ? "var(--green)" : (n.rssi >= -78 ? "var(--amber)" : "var(--red)");
+    const tags = [];
+    if (n.width === 40) tags.push(`<span class="pill pill-bad">40 MHz (Satura)</span>`);
+    if (![1, 6, 11].includes(n.channel)) tags.push(`<span class="pill pill-warn">Canal intermedio</span>`);
+    if (tags.length === 0) tags.push(`<span class="pill pill-ok">OK</span>`);
+    const qbssTxt = n.qbss !== null && n.qbss !== undefined
+      ? `${n.qbss}%${n.stations !== null && n.stations !== undefined ? ` (${n.stations} eq)` : ""}`
+      : '<span style="color:var(--muted)">—</span>';
+
+    return `
+      <tr class="net-row ${selectedBssid === n.bssid ? 'selected' : ''}" data-bssid="${n.bssid}">
+        <td><span class="swatch" style="background:${n.color}"></span><strong>${escapeHtml(n.ssid)}</strong></td>
+        <td class="mono">${n.bssid}</td>
+        <td>
+          <div class="sig-cell">
+            <span style="width:50px">${n.rssi} dBm</span>
+            <div class="sig-mini"><div style="width:${pctSig}%; background:${sigCol}"></div></div>
+          </div>
+        </td>
+        <td><strong>${n.channel}</strong></td>
+        <td>${n.widthDetail || (n.width + " MHz")}</td>
+        <td>${qbssTxt}</td>
+        <td style="color:var(--muted)">${n.phy || "802.11"}</td>
+        <td>${tags.join(" ")}</td>
+      </tr>
+    `;
+  }).join("");
+
+  tbody.querySelectorAll("tr.net-row").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const bssid = tr.dataset.bssid;
+      selectedBssid = selectedBssid === bssid ? null : bssid;
+      renderChart();
+      renderTable();
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function renderAll() {
+  renderKPIs();
+  renderChart();
+  renderTable();
+}
+
+async function fetchScan(fresh = false) {
+  if (isScanning) return;
+  isScanning = true;
+  const dot = document.getElementById("liveDot");
+  const btn = document.getElementById("btnRescan");
+  const alertBox = document.getElementById("alertBox");
+  dot.className = "dot-live busy";
+  btn.disabled = true;
+
+  try {
+    const resp = await fetch(`/api/scan?fresh=${fresh ? 1 : 0}`, { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    lastPayload = data;
+
+    const rawNets = Array.isArray(data.networks) ? data.networks : (data.networks ? [data.networks] : []);
+    networks = rawNets.map(n => ({ ...n, color: colorForBssid(n.bssid || n.ssid) }));
+
+    document.getElementById("engineBadge").textContent = `Motor: ${data.engine || "desconocido"}`;
+    document.getElementById("scanMeta").textContent =
+      `Último escaneo: ${data.timestamp} · Equipo: ${data.hostname} · Adaptador: ${data.iface || "N/D"}`;
+
+    if (data.error) {
+      dot.className = "dot-live err";
+      alertBox.style.display = "block";
+      alertBox.innerHTML = `<strong>Aviso de escaneo:</strong> ${escapeHtml(data.error)}`;
+    } else {
+      dot.className = "dot-live";
+      alertBox.style.display = "none";
+    }
+    renderAll();
+  } catch (err) {
+    dot.className = "dot-live err";
+    alertBox.style.display = "block";
+    alertBox.innerHTML = `<strong>Sin conexión con el colector local:</strong> ${escapeHtml(err.message)}. Si cerraste la ventana negra del analizador, vuelve a abrirlo desde el acceso directo.`;
+  } finally {
+    isScanning = false;
+    btn.disabled = false;
+  }
+}
+
+function setupTimer() {
+  if (timerId) clearInterval(timerId);
+  const ms = Number(document.getElementById("refreshSelect").value);
+  if (ms > 0) timerId = setInterval(() => fetchScan(false), ms);
+}
+
+// Canvas hover tooltip
+const canvas = document.getElementById("spectrumCanvas");
+const tooltip = document.getElementById("tooltip");
+canvas.addEventListener("mousemove", e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  let hit = null;
+  let bestDist = Infinity;
+  for (const box of curveHitboxes) {
+    if (mx >= box.xLeft && mx <= box.xRight && my >= box.yTop - 10 && my <= box.yBase) {
+      const d = Math.abs(mx - box.xCenter) + Math.abs(my - box.yTop) * 0.6;
+      if (d < bestDist) { bestDist = d; hit = box.net; }
+    }
+  }
+
+  if (hit) {
+    hoveredBssid = hit.bssid;
+    tooltip.style.display = "block";
+    tooltip.style.left = Math.min(rect.width - 230, mx + 14) + "px";
+    tooltip.style.top = Math.max(8, my - 10) + "px";
+    tooltip.innerHTML = `
+      <strong style="color:${hit.color}">${escapeHtml(hit.ssid)}</strong>
+      <div>BSSID: <span class="mono">${hit.bssid}</span></div>
+      <div>Señal: <strong>${hit.rssi} dBm</strong> · Canal <strong>${hit.channel}</strong> (${hit.widthDetail || hit.width + " MHz"})</div>
+      <div>Radio: ${hit.phy || "802.11"} · QBSS: ${hit.qbss !== null && hit.qbss !== undefined ? hit.qbss + '%' : 'N/D'}</div>
+    `;
+    renderChart();
+  } else if (hoveredBssid) {
+    hoveredBssid = null;
+    tooltip.style.display = "none";
+    renderChart();
+  }
+});
+canvas.addEventListener("mouseleave", () => {
+  hoveredBssid = null;
+  tooltip.style.display = "none";
+  renderChart();
+});
+
+// Controls
+document.getElementById("refreshSelect").addEventListener("change", setupTimer);
+document.getElementById("btnRescan").addEventListener("click", () => fetchScan(true));
+document.getElementById("chkHideWeak").addEventListener("change", renderAll);
+document.getElementById("chkShowLabels").addEventListener("change", renderChart);
+document.getElementById("searchInput").addEventListener("input", renderAll);
+
+document.querySelectorAll("th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.sort;
+    if (sortKey === key) sortAsc = !sortAsc;
+    else { sortKey = key; sortAsc = key === "ssid"; }
+    renderTable();
+  });
+});
+
+document.getElementById("btnExportCsv").addEventListener("click", () => {
+  const rows = [["SSID", "BSSID", "RSSI_dBm", "Canal", "Ancho", "QBSS_Pct", "Clientes", "Radio"]];
+  for (const n of networks) {
+    rows.push([`"${(n.ssid||"").replace(/"/g,'""')}"`, n.bssid, n.rssi, n.channel, n.widthDetail || n.width, n.qbss ?? "", n.stations ?? "", n.phy || ""]);
+  }
+  downloadBlob(rows.map(r => r.join(",")).join("\n"), "text/csv;charset=utf-8;", "csv");
+});
+
+document.getElementById("btnExportJson").addEventListener("click", () => {
+  const report = {
+    ...(lastPayload || {}),
+    channelDiagnosis: [1, 6, 11].map(ch => evaluateChannel(ch, networks))
+  };
+  downloadBlob(JSON.stringify(report, null, 2), "application/json;charset=utf-8;", "json");
+});
+
+function downloadBlob(content, mime, ext) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const host = (lastPayload && lastPayload.hostname) ? lastPayload.hostname + "_" : "";
+  a.download = `networkway_${host}${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("btnStop").addEventListener("click", async () => {
+  if (timerId) clearInterval(timerId);
+  try { await fetch("/api/stop"); } catch {}
+  document.getElementById("liveDot").className = "dot-live err";
+  document.getElementById("engineBadge").textContent = "Detenido";
+});
+
+// Guide modal
+const guideModal = document.getElementById("guideModal");
+function openGuideModal() { guideModal.classList.add("open"); }
+function closeGuideModal() { guideModal.classList.remove("open"); }
+document.getElementById("btnOpenGuide").addEventListener("click", openGuideModal);
+document.getElementById("btnCloseGuide").addEventListener("click", closeGuideModal);
+document.getElementById("btnCloseGuideFoot").addEventListener("click", closeGuideModal);
+guideModal.addEventListener("click", e => { if (e.target === guideModal) closeGuideModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && guideModal.classList.contains("open")) closeGuideModal(); });
+
+window.addEventListener("resize", renderChart);
+fetchScan(true);
+setupTimer();
+</script>
+</body>
+</html>
