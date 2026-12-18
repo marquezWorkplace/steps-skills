@@ -281,6 +281,9 @@ def scan_nmcli(iface: str, fresh: bool) -> dict | None:
             "band": "2.4 GHz",
         })
 
+    if not iface and not networks and ignored_5ghz == 0:
+        return None
+
     return {
         "engine": "nmcli (respaldo)",
         "iface": detected_iface,
