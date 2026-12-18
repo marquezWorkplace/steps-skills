@@ -1,8 +1,0 @@
-{
-  "name": "rda",
-  "description": "Read-Design-Artifact: lee el proyecto cuidando el contexto, analiza a escala Macro o Micro, propone opciones antes de tocar código, documenta en formato Obsidian dentro de .rda/ y genera prototipos HTML interactivos para decisiones de UI/UX.",
-  "author": {
-    "name": "MarquezG"
-  },
-  "version": "1.0.0"
-}

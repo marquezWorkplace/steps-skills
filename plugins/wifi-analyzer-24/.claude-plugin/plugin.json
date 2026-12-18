@@ -1,8 +1,0 @@
-{
-  "name": "wifi-analyzer-24",
-  "description": "Analiza el espectro Wi-Fi 2.4 GHz en Windows (wlanapi.dll / netsh) y Linux (iw / nmcli / iwlist), o desde reportes JSON/CSV exportados de NetworkWay: detecta saturación en canales 1/6/11, redes en 40 MHz, canales intermedios y carga QBSS, recomienda el mejor canal fijo en 20 MHz y opcionalmente abre el dashboard visual interactivo.",
-  "author": {
-    "name": "MarquezG"
-  },
-  "version": "1.0.0"
-}

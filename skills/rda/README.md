@@ -4,7 +4,7 @@ Skill para **pensar, diseñar y ver antes de escribir código**, manteniendo el 
 
 ## Problema que resuelve
 
-- Evita que Claude modifique código directamente sin mostrarte primero qué opciones existen y cómo se vería cada una.
+- Evita que el agente modifique código directamente sin mostrarte primero qué opciones existen y cómo se vería cada una.
 - Evita perder contexto cuando la conversación crece: persiste el mapa del proyecto, los diseños y las decisiones tomadas en `.rda/` (Markdown compatible con Obsidian, funcione o no tengas Obsidian instalado).
 - En cambios de **UI/UX**, genera un **prototipo HTML interactivo autocontenido** con pestañas por opción y vista Desktop/Mobile para que elijas viendo, no imaginando.
 

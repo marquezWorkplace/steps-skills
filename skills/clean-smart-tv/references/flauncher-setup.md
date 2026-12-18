@@ -138,7 +138,7 @@ Una vez terminada la Fase 3, informarle al usuario:
 
 ## Apps opcionales tras configurar FLauncher y el wallpaper
 
-Una vez que FLauncher esté fijado como home y el fondo de pantalla aplicado, preguntar al usuario (con `AskUserQuestion`) si desea instalar **una de estas apps, ambas, o ninguna**:
+Una vez que FLauncher esté fijado como home y el fondo de pantalla aplicado, preguntar al usuario si desea instalar **una de estas apps, ambas, o ninguna**:
 
 | App | Archivo APK | Drive ID / Link público | SHA256 |
 | --- | --- | --- | --- |

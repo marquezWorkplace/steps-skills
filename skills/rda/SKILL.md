@@ -25,7 +25,7 @@ Antes de leer el repositorio entero, verificá si existe `.rda/` en la raíz del
   1. Leé primero `.rda/00-Home.md` (y `.rda/01-Analisis-Proyecto.md` si el pedido es Macro).
   2. Usá ese mapa para ir directo a los archivos relevantes, en lugar de escanear todo el repo.
 - **Si `.rda/` NO existe:**
-  Verificá primero si el proyecto ya tiene otra vault Obsidian (p. ej. `.obsidian/` o `docs/vault/`). Si la hay, preguntá si reutilizar esa ruta o crear `.rda/`. Si no hay ninguna, preguntá al usuario (con `AskUserQuestion` si está disponible, o en 2 líneas directas) antes de crear nada:
+  Verificá primero si el proyecto ya tiene otra vault Obsidian (p. ej. `.obsidian/` o `docs/vault/`). Si la hay, preguntá si reutilizar esa ruta o crear `.rda/`. Si no hay ninguna, preguntá al usuario (con la herramienta de preguntas interactivas si tu entorno la ofrece, o en 2 líneas directas) antes de crear nada:
   1. **Inicializar `.rda/` con análisis general del proyecto** (`00-Home.md` + `01-Analisis-Proyecto.md`) y luego hacer el diseño pedido. *(Recomendado si es la primera vez en el repo.)*
   2. **Crear solo `.rda/00-Home.md` mínimo** y pasar directo al diseño actual (sin enlace a `01-Analisis-Proyecto`).
   *(Recordale en una línea que puede agregar `.rda/` a `.gitignore` si no quiere versionarla.)*
@@ -33,7 +33,7 @@ Antes de leer el repositorio entero, verificá si existe `.rda/` en la raíz del
 **Reglas para cuidar la ventana de contexto:**
 - No leas archivos completos que no necesites; usá búsquedas dirigidas y rangos de líneas.
 - En escala **Micro**, leé solo el módulo/componente afectado y sus vecinos inmediatos (estilos, tipos, tests del área).
-- En escala **Macro**, si el repo es grande, delegá la exploración de carpetas a subagentes de lectura (`Explore`) pidiendo resúmenes con rutas y líneas, para no llenar tu contexto con código crudo.
+- En escala **Macro**, si el repo es grande, delegá la exploración de carpetas a subagentes de solo lectura (si tu entorno los soporta) pidiendo resúmenes con rutas y líneas, para no llenar tu contexto con código crudo.
 - En el chat, **no pegues el contenido entero de las notas `.md` ni del HTML**: dejá el detalle en `.rda/` y mostrale al usuario un resumen ejecutivo claro con enlaces a los archivos.
 
 ---

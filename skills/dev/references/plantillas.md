@@ -7,7 +7,7 @@ Son esqueletos. Hay que adaptar los nombres al proyecto y escribir para alguien 
 1. Nota principal del plan
 2. Contrato
 3. Nota de tareas de una pista
-4. Brief para lanzar una pista (el `prompt` del `start_session`)
+4. Brief para lanzar una pista
 5. Mensajes del coordinador a una pista
 6. Guion de prueba de punta a punta
 7. Formato de entrada de la bitácora (el informe vivo, dentro de la nota de tareas)
@@ -30,7 +30,7 @@ creado: <fecha>
 > <una frase: qué cambia y por qué>. Contrato: [[<Tema> - contrato]]. Tareas: [[Tareas - A]] · [[Tareas - B]] · [[Tareas - C]].
 
 ## Contexto
-<qué está mal hoy, con rutas y líneas reales: lo que encontraron los agentes Explore>
+<qué está mal hoy, con rutas y líneas reales: lo que encontró la exploración inicial>
 
 ## Decisiones
 <del usuario, numeradas y con fecha>
@@ -107,29 +107,27 @@ Propuestas del coordinador (se aprueban con el plan): <…>
 
 ## 4. Brief para lanzar una pista
 
-El brief es el **`prompt` del `start_session`** con que el coordinador abre la pista (no un `SendMessage` aparte); el contexto general va en `background` (mínimo 80 caracteres). Las rutas van **absolutas**: la pista no vio esta conversación.
-
-> **En modo CLI (`claude --bg`):** el `prompt` posicional **no arranca** la pista (queda ociosa), así que el brief se entrega **por `SendMessage`** después de lanzarla, y la pista **crea su propio worktree** desde el brief (al ser dueña, commitea sin trabarse). El mismo texto de abajo sirve de brief; solo cambia por dónde llega. Ver «Modo CLI» en el SKILL.
+El brief es el prompt inicial con que el coordinador abre la pista (o el primer mensaje tras lanzarla, según el backend en `references/backends.md`). Las rutas van **absolutas**: la pista no vio esta conversación.
 
 ```text
 Eres la instancia de la pista <X> del plan «<tema>». Respondé siempre en <idioma>.
 1. Leé primero (rutas absolutas): <plan> (Decisiones), <contrato>, y tu nota de tareas <ruta>.
 2. No edites nada hasta crear y entrar en tu copia. Creála: con git, git worktree add ../<proyecto>-<x> -b <rama-x> <base> (base @ <commit>); sin git, copiá la carpeta base <ruta base> a ../<proyecto>-<x>. Trabajá solo ahí. Después: <instalar y compilar>.
 3. Hacé las tareas en el orden de la nota: <ids>. Commiteá por tarea (sin git: fijá un hito por tarea).
-Al cerrar cada tarea: agregá una entrada en la «Bitácora de la pista» de tu nota de tareas (qué, commit, qué probaste y qué no con números, decisiones propias a confirmar, bloqueos, qué desbloquea) y avisame a mí (el coordinador, sesión «<nombre del coordinador>») con un SendMessage corto que apunte a esa entrada. El mensaje es solo el aviso; el informe vive en la bitácora. No encadenes todo sin avisar: la bitácora es mi única ventana a tu avance.
+Al cerrar cada tarea: agregá una entrada en la «Bitácora de la pista» de tu nota de tareas (qué, commit, qué probaste y qué no con números, decisiones propias a confirmar, bloqueos, qué desbloquea) y avisame a mí (el coordinador, `<id o nombre del coordinador>`) con un mensaje corto que apunte a esa entrada. El mensaje es solo el aviso; el informe vive en la bitácora. No encadenes todo sin avisar: la bitácora es mi única ventana a tu avance.
 Contrato: <quién es dueño; cómo se piden cambios>.
 Reglas: <no tocar …; no commitear …; sin push ni despliegue sin orden del usuario; cómo compilar; avisar antes de usar <recurso compartido>>.
 Al terminar: una nota «<pieza> — cómo funciona ahora» (estado actual, decisiones y su porqué, cómo probar, qué no está probado) y un aviso en las notas que quedaron viejas.
 Si algo del plan no cierra, decímelo en vez de inventar.
 ```
 
-El `background` lleva el objetivo general, las decisiones tomadas y cómo encaja esta pista (3 a 6 líneas). Para que la pista pueda contestarte, el brief debe incluir **el nombre/`session_id` de la sesión coordinadora** (el que `ListAgents` muestra como «This session is …»), porque el brief llega por `start_session` y la pista no lo conoce de otro modo.
+Si el backend requiere contexto separado (p. ej. `background`), incluí allí el objetivo general, las decisiones tomadas y cómo encaja esta pista (3 a 6 líneas), junto con el identificador del coordinador para que la pista pueda responder.
 
 ## 5. Mensajes del coordinador a una pista
 
 > Los mensajes son el **empujón en vivo**; el contenido durable (informe, pedidos, decisiones) va a la vault y el mensaje lo apunta.
 
-- **Empezar o seguir:** «Mensaje del coordinador. <contexto en una línea>. **Primero:** fusioná `<base>` @ `<commit>`. Tus puntos (commiteá cada uno): 1… 2… Reglas: … Al cerrar cada punto, anotá en tu bitácora y mandame un `SendMessage` corto que apunte a ella.»
+- **Empezar o seguir:** «Mensaje del coordinador. <contexto en una línea>. **Primero:** fusioná `<base>` @ `<commit>`. Tus puntos (commiteá cada uno): 1… 2… Reglas: … Al cerrar cada punto, anotá en tu bitácora y mandame un aviso corto que apunte a ella.»
 - **Corrección tras la revisión:** di qué viste, con archivo y línea, por qué está mal (el caso concreto que falla) y qué esperás. Si el usuario lo aprobó, decilo.
 - **Retomar tras una interrupción:** «Tu turno se interrumpió en <paso>. Antes de seguir, anotá lo que ya hiciste. Revisá que el entorno siga vivo. Seguí desde <paso>, anotando cada paso al terminarlo.»
 - **Encargo para después** (la pista está ocupada): «No interrumpas <tarea actual>. Esto es para hacer apenas la termines: …»
@@ -158,7 +156,7 @@ Limpiar procesos y redirecciones, liberar los equipos y escribir el resultado.
 
 ## 7. Formato de entrada de la bitácora (el informe vivo)
 
-No es un archivo aparte: es la sección **«Bitácora de la pista»** dentro de la nota de tareas (§3), en la vault. La pista agrega una entrada al cerrar cada tarea/entrega (orden cronológico, la nueva al final) y le avisa al coordinador con un `SendMessage` corto que la apunta. El coordinador la lee para instruir y también escribe ahí (entradas «Coordinador: …»). Lo que un pedido al contrato necesita va **además** a «Cambios pedidos» del contrato. Formato de cada entrada:
+No es un archivo aparte: es la sección **«Bitácora de la pista»** dentro de la nota de tareas (§3), en la vault. La pista agrega una entrada al cerrar cada tarea/entrega (orden cronológico, la nueva al final) y le avisa al coordinador con un mensaje corto que la apunta. El coordinador la lee para instruir y también escribe ahí (entradas «Coordinador: …»). Lo que un pedido al contrato necesita va **además** a «Cambios pedidos» del contrato. Formato de cada entrada:
 
 ```markdown
 - <fecha> · **<tarea o entrega>** (`<commit>` · `<rama>`)

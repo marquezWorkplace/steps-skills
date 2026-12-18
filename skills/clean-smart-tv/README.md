@@ -29,7 +29,7 @@ Lecciones encoded en la skill (aprendidas en carne propia):
 
 ## Cómo usarla
 
-Decile a Claude Code una de estas (o algo parecido):
+Decile al agente una de estas (o algo parecido):
 
 - `/clean-smart-tv`
 - "limpiá el TV de la sala"
